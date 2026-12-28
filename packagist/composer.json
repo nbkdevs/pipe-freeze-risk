@@ -1,0 +1,31 @@
+{
+  "name": "lakestevenswater/pipe-freeze-risk",
+  "description": "Estimate residential pipe freeze risk and winter prevention steps from temperature, duration, location, and insulation.",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://waterdamagelakestevens.com/service/burst-pipe-cleanup/",
+  "keywords": [
+    "pipe-freeze",
+    "winter",
+    "plumbing",
+    "water-damage",
+    "burst-pipe"
+  ],
+  "authors": [
+    {
+      "name": "Water Damage Restoration Lake Stevens",
+      "homepage": "https://waterdamagelakestevens.com/service/burst-pipe-cleanup/"
+    }
+  ],
+  "require": {
+    "php": ">=8.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "LakeStevensWater\\PipeFreeze\\": "src/"
+    }
+  },
+  "bin": [
+    "bin/pipe-freeze-risk"
+  ]
+}

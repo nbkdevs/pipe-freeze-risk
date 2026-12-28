@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Pipe Freeze Risk Calculator</title>
+  <style>
+    :root { --bg:#F0F9FF; --card:#FFFFFF; --ink:#0F2922; --muted:#335C52; --accent:#0369A1; --border:#BAE6FD; }
+    * { box-sizing:border-box; }
+    body { margin:0; width:390px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); padding:14px; font-size:13px; }
+    header { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border); padding-bottom:8px; margin-bottom:10px; }
+    h1 { font-size:15px; margin:0; color:var(--accent); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    label.field { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); }
+    input[type="number"], select { padding:6px 8px; border:1px solid #93C5FD; border-radius:6px; font-size:13px; }
+    .chks { display:flex; gap:12px; margin-top:8px; font-size:12px; }
+    .res { background:#0F2922; color:#ECFEFF; border-radius:10px; padding:12px; }
+    .head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+    .score { font-size:22px; font-weight:800; color:#7DD3FC; }
+    .band { padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; background:#15803D; color:#fff; }
+    .band.Critical, .band.High { background:#DC2626; }
+    .band.Moderate { background:#D97706; }
+    ul { margin:6px 0 4px 16px; padding:0; font-size:11.5px; line-height:1.4; }
+    .disc { font-size:10px; color:#94A3B8; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <header><h1>Pipe Freeze Risk Calculator</h1><span style="font-size:11px;color:#166534;font-weight:600;">Offline Tool</span></header>
+  <div class="card">
+    <div class="grid">
+      <label class="field">Outdoor Temp (°F)<input id="temp" type="number" value="19" /></label>
+      <label class="field">Cold Snap (hours)<input id="hrs" type="number" min="1" value="16" /></label>
+      <label class="field">Pipe Location
+        <select id="loc">
+          <option value="unheated_crawlspace" selected>Unheated Crawl Space</option>
+          <option value="exterior_wall">Exterior Wall</option>
+          <option value="attic">Unheated Attic</option>
+          <option value="unheated_garage">Unheated Garage</option>
+          <option value="interior_heated">Interior Heated</option>
+        </select>
+      </label>
+      <label class="field">Pipe Material
+        <select id="mat">
+          <option value="copper" selected>Copper</option>
+          <option value="galvanized">Galvanized Steel</option>
+          <option value="pvc">PVC / CPVC</option>
+          <option value="pex">PEX</option>
+        </select>
+      </label>
+    </div>
+    <div class="chks">
+      <label><input id="ins" type="checkbox" /> Foam insulated</label>
+      <label><input id="drip" type="checkbox" /> Faucet dripping</label>
+    </div>
+  </div>
+  <div id="out" class="res"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

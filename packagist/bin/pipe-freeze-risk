@@ -1,0 +1,6 @@
+#!/usr/bin/env php
+<?php
+require_once __DIR__ . '/../src/FreezeRiskCalculator.php';
+use LakeStevensWater\PipeFreeze\FreezeRiskCalculator;
+if ($argc < 2) { fwrite(STDERR, "Usage: pipe-freeze-risk <temp_f> [hours] [location] [material] [insulated:0|1] [dripping:0|1]\n"); exit(1); }
+echo json_encode(FreezeRiskCalculator::assess((float)$argv[1], (float)($argv[2]??12), $argv[3]??'unheated_crawlspace', $argv[4]??'copper', ($argv[5]??'0')==='1', ($argv[6]??'0')==='1'), JSON_PRETTY_PRINT) . PHP_EOL;

@@ -1,0 +1,17 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+require "json"
+require "optparse"
+require_relative "../lib/pipe_freeze_risk"
+
+opts = { duration_hours: 12, location: :unheated_crawlspace, material: :copper, insulated: false, dripping: false }
+OptionParser.new do |o|
+  o.on("--temp FLOAT", Float) { |v| opts[:temp_f] = v }
+  o.on("--hours FLOAT", Float) { |v| opts[:duration_hours] = v }
+  o.on("--location STR") { |v| opts[:location] = v.to_sym }
+  o.on("--material STR") { |v| opts[:material] = v.to_sym }
+  o.on("--insulated") { opts[:insulated] = true }
+  o.on("--dripping") { opts[:dripping] = true }
+end.parse!
+abort("Usage: pipe-freeze-risk --temp 18 [--hours 12] [--location unheated_crawlspace] [--material copper] [--insulated] [--dripping]") unless opts[:temp_f]
+puts JSON.pretty_generate(PipeFreezeRisk.assess(**opts))
