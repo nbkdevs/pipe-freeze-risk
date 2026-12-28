@@ -1,5 +1,11 @@
 const LOC = { unheated_crawlspace: 28, exterior_wall: 25, attic: 26, unheated_garage: 20, interior_heated: 4 };
 const MAT = { copper: 14, galvanized: 14, pvc: 11, pex: 6 };
+function node(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text != null) n.textContent = text;
+  return n;
+}
 function run() {
   const temp = Number(document.getElementById("temp").value || 32);
   const hrs = Number(document.getElementById("hrs").value || 12);
@@ -18,10 +24,16 @@ function run() {
   if (score >= 50 && !drip) steps.push("Run a slow drip on the farthest faucet on exposed runs.");
   if (score >= 40) steps.push("Open vanity/sink cabinets and keep indoor thermostat at 55°F+.");
   if (steps.length === 0) steps.push("Low freeze risk right now; monitor overnight low forecasts.");
-  document.getElementById("out").innerHTML =
-    '<div class="head"><span class="score">' + score + '/100</span><span class="band ' + band + '">' + band + ' Risk</span></div>' +
-    '<ul>' + steps.map(s => '<li>' + s + '</li>').join('') + '</ul>' +
-    '<div class="disc">General winter preparedness estimate only. Not a substitute for a licensed plumber.</div>';
+  const head = node("div", "head");
+  head.appendChild(node("span", "score", score + "/100"));
+  head.appendChild(node("span", "band " + band, band + " Risk"));
+  const list = node("ul");
+  steps.forEach((s) => list.appendChild(node("li", "", s)));
+  document.getElementById("out").replaceChildren(
+    head,
+    list,
+    node("div", "disc", "General winter preparedness estimate only. Not a substitute for a licensed plumber.")
+  );
 }
 ["temp","hrs","loc","mat","ins","drip"].forEach(id => {
   document.getElementById(id).addEventListener("input", run);
