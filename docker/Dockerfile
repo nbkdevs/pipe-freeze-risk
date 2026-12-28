@@ -6,5 +6,6 @@ LABEL org.opencontainers.image.source="https://github.com/nbkdevs/pipe-freeze-ri
 LABEL org.opencontainers.image.licenses="MIT"
 
 WORKDIR /app
-COPY calc.js /app/calc.js
-ENTRYPOINT ["node", "/app/calc.js"]
+COPY calc.js README.md ./
+# ocipush keeps the node base image entrypoint (docker-entrypoint.sh), so use CMD.
+CMD ["node", "calc.js", "--help"]

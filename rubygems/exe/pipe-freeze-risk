@@ -1,17 +1,58 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
+
 require "json"
 require "optparse"
 require_relative "../lib/pipe_freeze_risk"
 
-opts = { duration_hours: 12, location: :unheated_crawlspace, material: :copper, insulated: false, dripping: false }
-OptionParser.new do |o|
-  o.on("--temp FLOAT", Float) { |v| opts[:temp_f] = v }
-  o.on("--hours FLOAT", Float) { |v| opts[:duration_hours] = v }
-  o.on("--location STR") { |v| opts[:location] = v.to_sym }
-  o.on("--material STR") { |v| opts[:material] = v.to_sym }
-  o.on("--insulated") { opts[:insulated] = true }
-  o.on("--dripping") { opts[:dripping] = true }
-end.parse!
-abort("Usage: pipe-freeze-risk --temp 18 [--hours 12] [--location unheated_crawlspace] [--material copper] [--insulated] [--dripping]") unless opts[:temp_f]
-puts JSON.pretty_generate(PipeFreezeRisk.assess(**opts))
+opts = { duration_hours: 12, location: "unheated_crawlspace", material: "copper",
+         insulated: false, dripping: false, diameter_in: 0.5, wind_mph: 0 }
+pipes_file = nil
+json_mode = false
+
+parser = OptionParser.new do |o|
+  o.banner = <<~BANNER
+    Pipe Freeze Risk Calculator #{PipeFreezeRisk::VERSION}
+
+    Usage:
+      pipe-freeze-risk --temp F [options]
+      pipe-freeze-risk --pipes pipes.json [--json]
+
+    Scores pipe freeze risk (0-100), estimates a time-to-freeze window and lists
+    prevention steps. General winter preparedness estimate only.
+
+    Options:
+  BANNER
+  o.on("--temp F", Float, "Outdoor temperature in °F (required, -60..120)") { |v| opts[:temp_f] = v }
+  o.on("--hours H", Float, "Cold-snap duration in hours (default 12)") { |v| opts[:duration_hours] = v }
+  o.on("--location LOC", String, "unheated_crawlspace | exterior_wall | attic | unheated_garage |",
+       "  mobile_home_belly | interior_heated (default unheated_crawlspace)") { |v| opts[:location] = v }
+  o.on("--material MAT", String, "copper | galvanized | pvc | pex (default copper)") { |v| opts[:material] = v }
+  o.on("--insulation LEVEL", String, "none | foam_half_inch | foam_one_inch | heat_cable (default none)") { |v| opts[:insulation] = v }
+  o.on("--insulated", "Same as --insulation foam_half_inch") { opts[:insulated] = true }
+  o.on("--dripping", "A faucet on the line is dripping") { opts[:dripping] = true }
+  o.on("--diameter IN", Float, "Pipe diameter: 0.5, 0.75 or 1 (default 0.5)") { |v| opts[:diameter_in] = v }
+  o.on("--wind MPH", Float, "Wind speed in mph (default 0)") { |v| opts[:wind_mph] = v }
+  o.on("--pipes FILE", String, "JSON array of pipes, e.g. [{\"name\":\"Crawl space\",\"temp_f\":15}]") { |v| pipes_file = v }
+  o.on("--json", "Print JSON instead of a text report") { json_mode = true }
+  o.on("--version", "Show version") { puts PipeFreezeRisk::VERSION; exit 0 }
+  o.on("-h", "--help", "Show this help") { puts o; exit 0 }
+end
+
+begin
+  parser.parse!
+  if pipes_file
+    result = PipeFreezeRisk.assess_many(JSON.parse(File.read(pipes_file)))
+  else
+    if opts[:temp_f].nil?
+      warn "Error: --temp is required (or use --pipes FILE).\n"
+      warn parser
+      exit 1
+    end
+    result = PipeFreezeRisk.assess(**opts)
+  end
+  puts(json_mode ? JSON.pretty_generate(result) : PipeFreezeRisk.format_report(result))
+rescue OptionParser::ParseError, ArgumentError, JSON::ParserError, Errno::ENOENT => e
+  warn "Error: #{e.message}"
+  exit 1
+end

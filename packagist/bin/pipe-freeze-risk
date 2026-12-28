@@ -1,6 +1,128 @@
 #!/usr/bin/env php
 <?php
-require_once __DIR__ . '/../src/FreezeRiskCalculator.php';
+declare(strict_types=1);
+
 use LakeStevensWater\PipeFreeze\FreezeRiskCalculator;
-if ($argc < 2) { fwrite(STDERR, "Usage: pipe-freeze-risk <temp_f> [hours] [location] [material] [insulated:0|1] [dripping:0|1]\n"); exit(1); }
-echo json_encode(FreezeRiskCalculator::assess((float)$argv[1], (float)($argv[2]??12), $argv[3]??'unheated_crawlspace', $argv[4]??'copper', ($argv[5]??'0')==='1', ($argv[6]??'0')==='1'), JSON_PRETTY_PRINT) . PHP_EOL;
+
+$loaded = false;
+foreach ([__DIR__ . '/../../../vendor/autoload.php', __DIR__ . '/../vendor/autoload.php'] as $file) {
+    if (is_file($file)) {
+        require $file;
+        if (class_exists(FreezeRiskCalculator::class)) {
+            $loaded = true;
+            break;
+        }
+    }
+}
+if (!$loaded) {
+    require_once __DIR__ . '/../src/FreezeRiskCalculator.php';
+}
+
+const HELP = <<<TXT
+Pipe Freeze Risk Calculator %s
+
+Usage:
+  pipe-freeze-risk --temp F [options]
+  pipe-freeze-risk --pipes pipes.json [--json]
+  pipe-freeze-risk <temp_f> [hours] [location] [material] [insulated:0|1] [dripping:0|1]
+
+Scores pipe freeze risk (0-100), estimates a time-to-freeze window and lists
+prevention steps. General winter preparedness estimate only.
+
+Options:
+  --temp F            Outdoor temperature in °F (required, -60..120)
+  --hours H           Cold-snap duration in hours (default 12)
+  --location LOC      unheated_crawlspace | exterior_wall | attic | unheated_garage |
+                      mobile_home_belly | interior_heated (default unheated_crawlspace)
+  --material MAT      copper | galvanized | pvc | pex (default copper)
+  --insulation LEVEL  none | foam_half_inch | foam_one_inch | heat_cable (default none)
+  --insulated         Same as --insulation foam_half_inch
+  --dripping          A faucet on the line is dripping
+  --diameter IN       Pipe diameter: 0.5, 0.75 or 1 (default 0.5)
+  --wind MPH          Wind speed in mph (default 0)
+  --pipes FILE        JSON array of pipes, e.g. [{"name":"Crawl space","temp_f":15}]
+  --json              Print JSON instead of a text report
+  --version           Show version
+  -h, --help          Show this help
+
+TXT;
+
+$args = array_slice($argv, 1);
+$opts = [];
+$positional = [];
+$flags = ['insulated', 'dripping', 'json', 'help', 'version'];
+for ($i = 0; $i < count($args); $i++) {
+    $a = $args[$i];
+    if ($a === '-h') {
+        $opts['help'] = true;
+    } elseif (str_starts_with($a, '--')) {
+        [$key, $val] = array_pad(explode('=', substr($a, 2), 2), 2, null);
+        if (in_array($key, $flags, true)) {
+            $opts[$key] = true;
+        } elseif ($val !== null) {
+            $opts[$key] = $val;
+        } elseif (isset($args[$i + 1])) {
+            $opts[$key] = $args[++$i];
+        } else {
+            fwrite(STDERR, "Error: --$key needs a value\n");
+            exit(1);
+        }
+    } else {
+        $positional[] = $a;
+    }
+}
+
+if (isset($opts['help']) || $args === []) {
+    printf(HELP, FreezeRiskCalculator::VERSION);
+    exit(isset($opts['help']) ? 0 : 1);
+}
+if (isset($opts['version'])) {
+    echo FreezeRiskCalculator::VERSION, PHP_EOL;
+    exit(0);
+}
+
+try {
+    if (isset($opts['pipes'])) {
+        if (!is_file($opts['pipes'])) {
+            throw new InvalidArgumentException("pipes file not found: {$opts['pipes']}");
+        }
+        $pipes = json_decode((string) file_get_contents($opts['pipes']), true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($pipes)) {
+            throw new InvalidArgumentException('pipes file must contain a JSON array');
+        }
+        $result = FreezeRiskCalculator::assessMany($pipes);
+    } else {
+        if ($positional !== []) {
+            $opts['temp'] = $positional[0];
+            foreach ([1 => 'hours', 2 => 'location', 3 => 'material'] as $idx => $name) {
+                if (isset($positional[$idx])) {
+                    $opts[$name] = $positional[$idx];
+                }
+            }
+            if (($positional[4] ?? '0') === '1') { $opts['insulated'] = true; }
+            if (($positional[5] ?? '0') === '1') { $opts['dripping'] = true; }
+        }
+        if (!isset($opts['temp'])) {
+            throw new InvalidArgumentException('--temp is required (or use --pipes FILE)');
+        }
+        $result = FreezeRiskCalculator::assess(
+            $opts['temp'],
+            $opts['hours'] ?? 12,
+            (string) ($opts['location'] ?? 'unheated_crawlspace'),
+            (string) ($opts['material'] ?? 'copper'),
+            !empty($opts['insulated']),
+            !empty($opts['dripping']),
+            [
+                'insulation' => $opts['insulation'] ?? null,
+                'diameter_in' => $opts['diameter'] ?? 0.5,
+                'wind_mph' => $opts['wind'] ?? 0,
+            ]
+        );
+    }
+    echo isset($opts['json'])
+        ? json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+        : FreezeRiskCalculator::formatReport($result), PHP_EOL;
+} catch (InvalidArgumentException | JsonException $e) {
+    fwrite(STDERR, 'Error: ' . $e->getMessage() . PHP_EOL);
+    exit(1);
+}

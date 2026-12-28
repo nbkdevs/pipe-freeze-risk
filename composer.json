@@ -1,0 +1,38 @@
+{
+  "name": "lakestevenswater/pipe-freeze-risk",
+  "description": "Estimate residential pipe freeze risk, time-to-freeze window and winter prevention steps from temperature, duration, location, material, insulation and wind.",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://waterdamagelakestevens.com/service/burst-pipe-cleanup/",
+  "keywords": [
+    "pipe-freeze",
+    "winter",
+    "plumbing",
+    "water-damage",
+    "burst-pipe"
+  ],
+  "authors": [
+    {
+      "name": "Water Damage Restoration Lake Stevens",
+      "homepage": "https://waterdamagelakestevens.com/"
+    }
+  ],
+  "support": {
+    "source": "https://github.com/nbkdevs/pipe-freeze-risk",
+    "issues": "https://github.com/nbkdevs/pipe-freeze-risk/issues"
+  },
+  "require": {
+    "php": ">=8.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "LakeStevensWater\\PipeFreeze\\": "packagist/src/"
+    }
+  },
+  "bin": [
+    "packagist/bin/pipe-freeze-risk"
+  ],
+  "scripts": {
+    "test": "php packagist/tests/FreezeRiskTest.php"
+  }
+}

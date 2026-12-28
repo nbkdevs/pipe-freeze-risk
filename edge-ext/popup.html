@@ -10,9 +10,10 @@
     header { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border); padding-bottom:8px; margin-bottom:10px; }
     h1 { font-size:15px; margin:0; color:var(--accent); }
     .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
-    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+    label.field { min-width:0; }
     label.field { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); }
-    input[type="number"], select { padding:6px 8px; border:1px solid #93C5FD; border-radius:6px; font-size:13px; }
+    input[type="number"], select { width:100%; min-width:0; padding:6px 8px; border:1px solid #93C5FD; border-radius:6px; font-size:13px; }
     .chks { display:flex; gap:12px; margin-top:8px; font-size:12px; }
     .res { background:#0F2922; color:#ECFEFF; border-radius:10px; padding:12px; }
     .head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
